@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0F172A"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Bodega"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="icon-192.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<title>Bodega ↔ Ambato</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0F172A;--card:#1E293B;--card2:#263248;--border:#334155;
+  --t1:#F1F5F9;--t2:#94A3B8;--tm:#64748B;
+  --green:#7CB518;--green2:#A3E635;--red:#F87171;--yellow:#FBBF24;--blue:#60A5FA;--purple:#A78BFA;
+  --r:14px;--r2:10px;--font:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:var(--font);font-size:15px;min-height:100vh}
+
+#loadingOverlay{position:fixed;inset:0;background:rgba(15,23,42,.8);backdrop-filter:blur(3px);z-index:500;display:none;align-items:center;justify-content:center}
+.spinner{width:46px;height:46px;border:4px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tc{position:fixed;bottom:20px;right:20px;left:20px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:999}
+.toast{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--green);border-radius:8px;padding:14px 18px;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,.4);min-width:240px;max-width:360px;text-align:center}
+.toast.err{border-left-color:var(--red)}
+
+/* ═══ HOME ═══ */
+#homeScreen{min-height:100vh;display:flex;flex-direction:column}
+.home-hdr{padding:28px 20px 12px;text-align:center}
+.home-title{font-size:21px;font-weight:800;background:linear-gradient(90deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.home-sub{font-size:13px;color:var(--tm);margin-top:5px}
+
+.stat-banner{max-width:480px;margin:16px auto 0;display:flex;gap:10px;padding:0 20px}
+.stat-pill{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:12px 8px;text-align:center}
+.stat-pill .sv{font-size:22px;font-weight:800}
+.stat-pill .sl{font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+.actions-grid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:24px;max-width:480px;margin:0 auto;width:100%;align-content:start}
+.action-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:all .2s;text-align:center}
+.action-card:hover{border-color:var(--green);transform:translateY(-3px);box-shadow:0 8px 24px rgba(124,181,24,.15)}
+.action-card:active{transform:translateY(0)}
+.action-ico{font-size:40px}
+.action-name{font-size:15px;font-weight:700}
+.action-card.b1{border-color:rgba(124,181,24,.4);background:rgba(124,181,24,.06)}
+.action-card.b2{border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.06)}
+.action-card.b3{border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.06)}
+.action-card.full{grid-column:1/-1}
+
+.home-foot{text-align:center;padding:16px;font-size:11px;color:var(--tm)}
+
+/* ═══ PANTALLAS DE ACCIÓN ═══ */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.scr-hdr{padding:18px 16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border)}
+.back-btn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--t1);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.back-btn:hover{border-color:var(--green)}
+.scr-title{font-size:18px;font-weight:700}
+.scr-sub{font-size:12px;color:var(--tm)}
+.scr-body{flex:1;padding:18px;max-width:520px;margin:0 auto;width:100%}
+
+select{background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);color:var(--t1);font-family:var(--font);font-size:16px;padding:13px 14px;outline:none;width:100%}
+input[type=date],input[type=number],input[type=text],input[type=password],textarea{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);
+  color:var(--t1);font-family:var(--font);font-size:16px;padding:13px 14px;outline:none;width:100%}
+input:focus,textarea:focus{border-color:var(--green)}
+textarea{resize:vertical}
+.fg{margin-bottom:18px}
+.fg label{display:block;font-size:12px;font-weight:700;color:var(--t2);margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:15px 20px;border-radius:var(--r2);font-family:var(--font);font-size:16px;font-weight:700;cursor:pointer;border:1px solid transparent;width:100%;transition:all .15s}
+.bp{background:var(--green);color:#0D1117}.bp:hover{background:var(--green2)}.bp:active{transform:scale(.98)}
+.bo{background:transparent;color:var(--t2);border-color:var(--border)}
+.bd{background:transparent;color:var(--red);border-color:rgba(248,113,113,.35)}
+.ferr{color:var(--red);font-size:13px;text-align:center;min-height:18px;margin:4px 0}
+
+.search-box{position:relative;margin-bottom:14px}
+.ac-list{margin-top:8px;max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r2);background:var(--card)}
+.ac-item{padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover{background:var(--card2)}
+.ac-item .acn{font-weight:600;font-size:14px}
+.ac-item .acc{font-size:12px;color:var(--tm)}
+.ac-empty{padding:20px;text-align:center;color:var(--tm);font-size:13px}
+
+.item-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.item-card .ic-info{flex:1;min-width:0}
+.item-card .ic-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-card .ic-code{font-size:11px;color:var(--tm)}
+.qty-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.qty-btn{width:34px;height:34px;border-radius:9px;background:var(--bg);border:1px solid var(--border);color:var(--t1);font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.qty-btn:hover{border-color:var(--green);color:var(--green)}
+.qty-btn-todo{height:34px;padding:0 10px;border-radius:9px;background:rgba(124,181,24,.12);border:1px solid rgba(124,181,24,.35);color:var(--green2);font-size:12px;font-weight:700;cursor:pointer}
+.qty-btn-todo:hover{background:rgba(124,181,24,.22)}
+.qty-input{width:50px;text-align:center;font-size:16px;font-weight:700;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--t1);padding:6px 2px}
+.ic-remove{width:32px;height:32px;border-radius:8px;background:none;border:none;color:var(--tm);font-size:18px;cursor:pointer;flex-shrink:0}
+.ic-remove:hover{color:var(--red)}
+.items-empty{text-align:center;color:var(--tm);font-size:13px;padding:24px 0}
+
+.add-product-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border:2px dashed var(--border);border-radius:var(--r2);color:var(--t2);font-weight:600;font-size:14px;cursor:pointer;margin-bottom:18px}
+.add-product-btn:hover{border-color:var(--green);color:var(--green)}
+
+.order-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;cursor:pointer;transition:all .15s}
+.order-card:hover{border-color:var(--green)}
+.oc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.oc-num{font-size:16px;font-weight:800;color:var(--green)}
+.oc-fecha{font-size:12px;color:var(--tm)}
+.oc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:14px}
+.chip.pend{background:rgba(251,191,36,.15);color:var(--yellow)}
+.chip.env{background:rgba(96,165,250,.15);color:var(--blue)}
+.chip.ok{background:rgba(124,181,24,.15);color:var(--green2)}
+.badge{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.b-pendiente{background:rgba(251,191,36,.15);color:var(--yellow)}
+.b-parcial{background:rgba(124,181,24,.12);color:var(--green2)}
+.b-completo{background:rgba(100,116,139,.2);color:var(--tm)}
+.list-empty{text-align:center;color:var(--tm);padding:40px 20px}
+.list-empty .le-ico{font-size:40px;margin-bottom:10px}
+
+.disp-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:10px}
+.disp-item .di-pedido{display:inline-block;font-size:11px;font-weight:800;color:var(--green2);background:rgba(124,181,24,.12);padding:3px 9px;border-radius:12px;margin-bottom:8px;letter-spacing:.3px}
+.disp-item .di-name{font-weight:600;font-size:14px;margin-bottom:2px}
+.disp-item .di-sub{font-size:12px;color:var(--tm);margin-bottom:10px}
+.disp-item .di-row{display:flex;justify-content:space-between;align-items:center}
+.disp-item .di-label{font-size:12px;color:var(--t2);font-weight:600}
+
+.success-msg{display:none;text-align:center;padding:60px 20px}
+.success-ico{font-size:60px;margin-bottom:14px}
+.success-text{font-size:18px;font-weight:700;color:var(--green);margin-bottom:6px}
+.success-sub{font-size:13px;color:var(--tm)}
+
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;padding:16px}
+.modal-ov.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--r);width:100%;max-width:440px;max-height:85vh;overflow-y:auto}
+.mhdr{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card)}
+.mhdr h3{font-size:16px;font-weight:700}
+.mclose{background:none;border:none;color:var(--tm);font-size:20px;cursor:pointer}
+.mbody{padding:16px 18px}
+.detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);gap:10px}
+.detail-row:last-child{border-bottom:none}
+.dr-name{font-size:13px;font-weight:600;flex:1}
+.dr-nums{font-size:12px;color:var(--t2);text-align:right;white-space:nowrap}
+.mfoot{padding:14px 18px;border-top:1px solid var(--border)}
+.pin-input{font-size:24px;letter-spacing:.4em;text-align:center;font-family:monospace}
+
+.di-falta{font-size:12px;margin-top:8px;color:var(--yellow);font-weight:600}
+.di-falta.ok{color:var(--green2)}
+.scr-body.wide{max-width:980px}
+.rep-bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.rep-bar input{flex:1}
+.rep-bar .qty-btn{width:44px;height:44px;flex-shrink:0}
+.rep-range{font-size:13px;color:var(--t2);margin-bottom:12px;font-weight:600}
+.rep-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r2);margin:14px 0}
+.rep-table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+.rep-table th{background:var(--card2);color:var(--t2);text-transform:uppercase;font-size:11px;letter-spacing:.4px;padding:10px 8px;text-align:right;white-space:nowrap}
+.rep-table td{padding:9px 8px;border-top:1px solid var(--border);text-align:right}
+.rep-table th:nth-child(-n+3),.rep-table td:nth-child(-n+3){text-align:left}
+.rep-table tr.warn td{background:rgba(251,191,36,.08)}
+.rep-table td.neg{color:var(--red);font-weight:700}
+.rep-note{font-size:12px;color:var(--tm);margin-top:10px}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay"><div class="spinner"></div></div>
+<div class="tc" id="tc"></div>
+
+<div id="homeScreen" style="display:flex">
+  <div class="home-hdr">
+    <div class="home-title">Bodega ↔ Ambato</div>
+    <div class="home-sub">Toca una opción para empezar</div>
+  </div>
+  <div class="stat-banner" id="statBanner"></div>
+  <div class="actions-grid">
+    <div class="action-card b1 full" onclick="OrderUI.open()">
+      <span class="action-ico">📝</span>
+      <span class="action-name">Nuevo Pedido</span>
+    </div>
+    <div class="action-card b2" onclick="DispatchUI.open()">
+      <span class="action-ico">🚚</span>
+      <span class="action-name">Despachar</span>
+    </div>
+    <div class="action-card b2" onclick="ReceiveUI.open()">
+      <span class="action-ico">📦</span>
+      <span class="action-name">Recepción</span>
+    </div>
+    <div class="action-card b3" onclick="HistoryUI.open()">
+      <span class="action-ico">📋</span>
+      <span class="action-name">Historial</span>
+    </div>
+    <div class="action-card b3" onclick="ProductsUI.open()">
+      <span class="action-ico">🏷️</span>
+      <span class="action-name">Productos</span>
+    </div>
+    <div class="action-card b3 full" onclick="ReportUI.open()">
+      <span class="action-ico">📊</span>
+      <span class="action-name">Informe semanal</span>
+    </div>
+  </div>
+  <div class="home-foot">
+    <button id="installBtn" class="btn bo" style="display:none;margin:0 auto 10px;max-width:260px" onclick="instalarApp()">📲 Instalar app</button>
+    <div id="iosHint" style="display:none;margin-bottom:8px">En iPhone: toca Compartir y luego «Añadir a pantalla de inicio».</div>
+    💀 Created by Jonathan Páramo
+  </div>
+</div>
+
+<div class="screen" id="orderScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="OrderUI.back()">←</button>
+    <div><div class="scr-title">Nuevo Pedido</div><div class="scr-sub">Postcosecha Ambato</div></div>
+  </div>
+  <div class="scr-body">
+    <div id="orderForm">
+      <div class="fg"><label>Fecha</label><input type="date" id="ordFecha"/></div>
+      <div class="fg" style="margin-bottom:10px">
+        <label>Productos</label>
+        <input type="text" id="ordSearch" placeholder="Buscar producto..." oninput="OrderUI.filtrar(this.value)"/>
+      </div>
+      <div id="orderCatalogList"></div>
+      <div class="fg" style="margin-top:6px"><label>Observaciones (opcional)</label><textarea id="ordObs" rows="2" placeholder="Urgente, notas..."></textarea></div>
+      <div class="ferr" id="ordErr"></div>
+      <button class="btn bp" onclick="OrderUI.guardar()">✅ Enviar Pedido</button>
+    </div>
+    <div class="success-msg" id="orderSuccess">
+      <div class="success-ico">🎉</div>
+      <div class="success-text">¡Pedido enviado!</div>
+      <div class="success-sub" id="orderSuccessDetail"></div>
+      <button class="btn bo" style="margin-top:24px" onclick="OrderUI.back()">Volver al inicio</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="dispatchListScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="DispatchUI.back()">←</button>
+    <div><div class="scr-title">Despachar</div><div class="scr-sub">Pedidos pendientes de envío</div></div>
+  </div>
+  <div class="scr-body" id="dispatchListBody"><div class="items-empty">Cargando...</div></div>
+</div>
+
+<div class="screen" id="dispatchItemsScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="DispatchUI.backToList()">←</button>
+    <div><div class="scr-title" id="dispTitle">Despachar</div><div class="scr-sub">Confirma cuánto enviaste de cada producto</div></div>
+  </div>
+  <div class="scr-body">
+    <div id="dispatchItemsForm">
+      <div class="fg"><label>Despachado por <span style="color:var(--red)">*</span></label><div id="dispPersonaBox"></div></div>
+      <div id="dispatchItemsList"></div>
+      <div class="fg"><label>Observaciones (opcional)</label><textarea id="dispObs" rows="2" placeholder="Ej. no había stock de..."></textarea></div>
+      <div class="ferr" id="dispErr"></div>
+      <button class="btn bp" onclick="DispatchUI.confirmar()">🚚 Confirmar Despacho</button>
+    </div>
+    <div class="success-msg" id="dispSuccess">
+      <div class="success-ico">🎉</div>
+      <div class="success-text">¡Despacho registrado!</div>
+      <div class="success-sub" id="dispSuccessDetail"></div>
+      <button class="btn bo" style="margin-top:24px" onclick="DispatchUI.back()">Volver al inicio</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="receiveListScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="ReceiveUI.back()">←</button>
+    <div><div class="scr-title">Recepción</div><div class="scr-sub">Pedidos despachados sin confirmar</div></div>
+  </div>
+  <div class="scr-body" id="receiveListBody"><div class="items-empty">Cargando...</div></div>
+</div>
+
+<div class="screen" id="receiveItemsScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="ReceiveUI.backToList()">←</button>
+    <div><div class="scr-title" id="recTitle">Recepción</div><div class="scr-sub">Confirma cuánto recibiste de cada producto</div></div>
+  </div>
+  <div class="scr-body">
+    <div id="receiveItemsForm">
+      <div class="fg"><label>Recibido por <span style="color:var(--red)">*</span></label><div id="recPersonaBox"></div></div>
+      <div id="receiveItemsList"></div>
+      <div class="fg"><label>Observaciones (opcional)</label><textarea id="recObs" rows="2" placeholder="Ej. caja llegó dañada..."></textarea></div>
+      <div class="ferr" id="recErr"></div>
+      <button class="btn bp" onclick="ReceiveUI.confirmar()">📦 Confirmar Recepción</button>
+    </div>
+    <div class="success-msg" id="recSuccess">
+      <div class="success-ico">🎉</div>
+      <div class="success-text">¡Recepción confirmada!</div>
+      <div class="success-sub" id="recSuccessDetail"></div>
+      <button class="btn bo" style="margin-top:24px" onclick="ReceiveUI.back()">Volver al inicio</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="historyScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="HistoryUI.back()">←</button>
+    <div><div class="scr-title">Historial</div><div class="scr-sub">Todos los pedidos</div></div>
+  </div>
+  <div class="scr-body" id="historyBody"><div class="items-empty">Cargando...</div></div>
+</div>
+
+<div class="screen" id="productsScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="ProductsUI.back()">←</button>
+    <div><div class="scr-title">Productos</div><div class="scr-sub">Catálogo de Bodega Central</div></div>
+  </div>
+  <div class="scr-body">
+    <div class="add-product-btn" onclick="ProductsUI.openNew()">+ Nuevo producto</div>
+    <input type="text" id="prodSearch" placeholder="Buscar producto..." style="margin-bottom:14px" oninput="ProductsUI.filtrar(this.value)"/>
+    <div id="productsBody"><div class="items-empty">Cargando...</div></div>
+  </div>
+</div>
+
+<div class="screen" id="reportScreen">
+  <div class="scr-hdr">
+    <button class="back-btn" onclick="ReportUI.back()">←</button>
+    <div><div class="scr-title">Informe semanal</div><div class="scr-sub">Despachado vs recibido (lunes a domingo)</div></div>
+  </div>
+  <div class="scr-body wide">
+    <div class="rep-bar">
+      <button class="qty-btn" onclick="ReportUI.mover(-7)">‹</button>
+      <input type="date" id="repFecha" onchange="ReportUI.cargar()"/>
+      <button class="qty-btn" onclick="ReportUI.mover(7)">›</button>
+    </div>
+    <div id="reportBody"><div class="items-empty">Cargando...</div></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="mPicker">
+  <div class="modal">
+    <div class="mhdr"><h3>Selecciona un producto</h3><button class="mclose" onclick="Picker.close()">✕</button></div>
+    <div class="mbody">
+      <input type="text" id="pickerSearch" placeholder="Buscar por nombre o código..." oninput="Picker.filtrar(this.value)"/>
+      <div class="ac-list" id="pickerList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-ov" id="mDetail">
+  <div class="modal">
+    <div class="mhdr"><h3 id="detailTitle">Detalle</h3><button class="mclose" onclick="Detail.close()">✕</button></div>
+    <div class="mbody" id="detailBody"></div>
+    <div class="mfoot"><button class="btn bd" onclick="Detail.askPin()">🗑️ Eliminar pedido</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="mPin">
+  <div class="modal" style="max-width:340px">
+    <div class="mhdr"><h3>PIN requerido</h3><button class="mclose" onclick="Detail.closePin()">✕</button></div>
+    <div class="mbody">
+      <p style="color:var(--t2);font-size:13px;margin-bottom:14px">Ingresa el PIN para eliminar este pedido.</p>
+      <input type="password" id="pinInput" class="pin-input" maxlength="6" placeholder="••••"
+             oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')Detail.confirmarEliminar()"/>
+      <div class="ferr" id="pinErr"></div>
+    </div>
+    <div class="mfoot"><button class="btn bd" onclick="Detail.confirmarEliminar()">Eliminar</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="mNewProd">
+  <div class="modal">
+    <div class="mhdr"><h3>Nuevo Producto</h3><button class="mclose" onclick="ProductsUI.closeNew()">✕</button></div>
+    <div class="mbody">
+      <div class="fg" style="margin-bottom:12px"><label>Código (opcional)</label><input type="text" id="npCodigo" placeholder="EST-0052"/></div>
+      <div class="fg" style="margin-bottom:12px"><label>Nombre <span style="color:var(--red)">*</span></label><input type="text" id="npNombre" placeholder="Estuche 500 gr"/></div>
+      <div class="fg" style="margin-bottom:0"><label>Categoría (opcional)</label><input type="text" id="npCategoria" placeholder="Empaques, Insumos..."/></div>
+      <div class="ferr" id="npErr"></div>
+    </div>
+    <div class="mfoot"><button class="btn bp" onclick="ProductsUI.guardarNuevo()">Guardar</button></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+function load(on){ document.getElementById('loadingOverlay').style.display = on?'flex':'none'; }
+function toast(msg, err){
+  const w = document.getElementById('tc');
+  const el = document.createElement('div');
+  el.className = 'toast' + (err?' err':'');
+  el.textContent = msg;
+  w.appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+function gsc(){ return google.script.run; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function localISO(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+const Personal = {
+  d: [], r: [],
+  async cargar(){
+    try{
+      const p = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarPersonal());
+      this.d = p.despachadores||[]; this.r = p.receptores||[];
+    }catch(e){}
+  },
+  // Si la hoja "Personal" tiene nombres -> lista desplegable; si está vacía -> campo de texto
+  render(boxId, id, lista, key, ph){
+    const saved = Persona.get(key), box = document.getElementById(boxId);
+    if (lista.length){
+      box.innerHTML = '<select id="'+id+'"><option value="">Selecciona...</option>'
+        + lista.map(n=>'<option'+(n===saved?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
+    } else {
+      box.innerHTML = '<input type="text" id="'+id+'" placeholder="'+ph+'" value="'+esc(saved)+'"/>';
+    }
+  }
+};
+const Persona = {
+  get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+function today(){ return new Date().toISOString().split('T')[0]; }
+function showOnly(id){
+  ['homeScreen','orderScreen','dispatchListScreen','dispatchItemsScreen',
+   'receiveListScreen','receiveItemsScreen','historyScreen','productsScreen','reportScreen'].forEach(s=>{
+    document.getElementById(s).style.display = (s===id) ? 'flex' : 'none';
+  });
+}
+function badge(estado){
+  const m = {Pendiente:'b-pendiente', Parcial:'b-parcial', Completo:'b-completo'};
+  return '<span class="badge '+(m[estado]||'')+'">'+estado+'</span>';
+}
+
+// ── Conexión con Apps Script (reemplaza a google.script.run) ──
+async function callApi(fn, args){
+  if (typeof API_URL === 'undefined' || API_URL.indexOf('PEGA_AQUI') >= 0) throw new Error('Falta configurar API_URL en config.js');
+  let r;
+  try{
+    r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ fn, args, token: API_TOKEN }) });
+  }catch(e){ throw new Error(navigator.onLine ? 'No se pudo conectar con el servidor' : 'Sin conexión a internet'); }
+  if (!r.ok) throw new Error('Error del servidor ('+r.status+')');
+  let j;
+  try{ j = await r.json(); }catch(e){ throw new Error('Respuesta inválida del servidor'); }
+  if (!j.ok) throw new Error(j.error || 'Error del servidor');
+  return j.data;
+}
+(function(){
+  const runner = st => new Proxy(st, { get(s, fn){
+    if (fn === 'withSuccessHandler') return cb => runner({ _s:cb, _f:s._f });
+    if (fn === 'withFailureHandler') return cb => runner({ _s:s._s, _f:cb });
+    return (...args) => { callApi(fn, args).then(r=>{ s._s && s._s(r); }).catch(e=>{ s._f && s._f(e); }); };
+  }});
+  window.google = { script: { run: runner({ _s:null, _f:null }) } };
+})();
+
+const HomeUI = {
+  async loadStats(){
+    try{
+      const pedidos = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarPedidos({}));
+      const pend = pedidos.filter(p=>p.estado==='Pendiente').length;
+      const parc = pedidos.filter(p=>p.estado==='Parcial').length;
+      const comp = pedidos.filter(p=>p.estado==='Completo').length;
+      document.getElementById('statBanner').innerHTML =
+        '<div class="stat-pill"><div class="sv" style="color:var(--yellow)">'+pend+'</div><div class="sl">Pendientes</div></div>'
+        +'<div class="stat-pill"><div class="sv" style="color:var(--green2)">'+parc+'</div><div class="sl">Parciales</div></div>'
+        +'<div class="stat-pill"><div class="sv" style="color:var(--tm)">'+comp+'</div><div class="sl">Completos</div></div>';
+    }catch(e){}
+  },
+  back(){ showOnly('homeScreen'); this.loadStats(); }
+};
+
+const Picker = {
+  catalogo: [], filtrado: [], onSelect: null,
+  open(onSelect){
+    this.onSelect = onSelect;
+    document.getElementById('pickerSearch').value = '';
+    this.render(this.catalogo);
+    document.getElementById('mPicker').classList.add('open');
+    setTimeout(()=>document.getElementById('pickerSearch').focus(), 100);
+  },
+  close(){ document.getElementById('mPicker').classList.remove('open'); },
+  filtrar(q){
+    const ql = q.toLowerCase();
+    this.render(this.catalogo.filter(p=>
+      p.nombre.toLowerCase().includes(ql) || (p.codigo||'').toLowerCase().includes(ql)
+    ));
+  },
+  render(list){
+    this.filtrado = list;
+    const box = document.getElementById('pickerList');
+    if (!list.length){ box.innerHTML = '<div class="ac-empty">Sin resultados</div>'; return; }
+    box.innerHTML = list.map((p,idx)=>
+      '<div class="ac-item" onclick="Picker.chooseIndex('+idx+')">'
+      +'<span class="acn">'+p.nombre+'</span><span class="acc">'+(p.codigo||'')+'</span></div>'
+    ).join('');
+  },
+  chooseIndex(idx){
+    const p = this.filtrado[idx];
+    this.close();
+    if (this.onSelect && p) this.onSelect(p);
+  },
+  async cargar(){
+    try{ this.catalogo = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarProductos()); }
+    catch(e){ this.catalogo = []; }
+  }
+};
+
+const OrderUI = {
+  catalogo: [],
+  cantidades: {}, // codigo -> cantidad
+  async open(){
+    this.cantidades = {};
+    document.getElementById('ordFecha').value = today();
+    document.getElementById('ordSearch').value = '';
+    document.getElementById('ordObs').value = '';
+    document.getElementById('ordErr').textContent = '';
+    document.getElementById('orderForm').style.display = 'block';
+    document.getElementById('orderSuccess').style.display = 'none';
+    showOnly('orderScreen');
+    document.getElementById('orderCatalogList').innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      this.catalogo = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarProductos());
+      this.render(this.catalogo);
+    }catch(e){ document.getElementById('orderCatalogList').innerHTML = '<div class="items-empty">Error: '+e.message+'</div>'; }
+  },
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  filtrar(q){
+    const ql = q.toLowerCase();
+    this.render(this.catalogo.filter(p=>
+      p.nombre.toLowerCase().includes(ql) || (p.codigo||'').toLowerCase().includes(ql)
+    ));
+  },
+  render(list){
+    const box = document.getElementById('orderCatalogList');
+    if (!list.length){ box.innerHTML = '<div class="items-empty">Sin productos en el catálogo</div>'; return; }
+    box.innerHTML = list.map((p,idx)=>{
+      const qty = this.cantidades[p.codigo] || 0;
+      return '<div class="item-card">'
+        +'<div class="ic-info"><div class="ic-name">'+p.nombre+'</div><div class="ic-code">'+(p.codigo||'')+'</div></div>'
+        +'<div class="qty-controls">'
+          +'<button class="qty-btn" onclick="OrderUI.adjust(\''+p.codigo+'\',-1)">−</button>'
+          +'<input class="qty-input" type="number" id="ordq_'+idx+'" data-cod="'+p.codigo+'" value="'+qty+'" min="0" onchange="OrderUI.setQty(\''+p.codigo+'\',this.value)"/>'
+          +'<button class="qty-btn" onclick="OrderUI.adjust(\''+p.codigo+'\',1)">+</button>'
+        +'</div>'
+      +'</div>';
+    }).join('');
+  },
+  adjust(codigo, delta){
+    const nuevo = Math.max(0, (this.cantidades[codigo]||0) + delta);
+    this.cantidades[codigo] = nuevo;
+    const input = document.querySelector('input[data-cod="'+codigo+'"]');
+    if (input) input.value = nuevo;
+  },
+  setQty(codigo, val){
+    this.cantidades[codigo] = Math.max(0, parseInt(val)||0);
+  },
+  async guardar(){
+    const err = document.getElementById('ordErr');
+    err.textContent = '';
+    const items = this.catalogo
+      .filter(p=>(this.cantidades[p.codigo]||0) > 0)
+      .map(p=>({codigo:p.codigo, nombre:p.nombre, cantidad:this.cantidades[p.codigo]}));
+    if (!items.length){ err.textContent = '⚠️ Ingresa al menos una cantidad mayor a 0.'; return; }
+    const datos = {
+      solicitante: 'Postcosecha Ambato',
+      fecha: document.getElementById('ordFecha').value,
+      observaciones: document.getElementById('ordObs').value.trim(),
+      items
+    };
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).crearPedido(datos));
+      load(false);
+      if (r.ok){
+        document.getElementById('orderSuccessDetail').textContent = r.numeroPedido+' — '+items.length+' producto(s)';
+        document.getElementById('orderForm').style.display = 'none';
+        document.getElementById('orderSuccess').style.display = 'block';
+      } else { err.textContent = '❌ '+r.error; }
+    }catch(e){ load(false); err.textContent = '❌ '+e.message; }
+  }
+};
+
+const DispatchUI = {
+  pedidoActual: null, itemsActuales: [],
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  async open(){
+    showOnly('dispatchListScreen');
+    Personal.cargar();
+    const box = document.getElementById('dispatchListBody');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const pedidos = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarPedidos({}));
+      const lista = pedidos.filter(p=>(p.estado==='Pendiente'||p.estado==='Parcial') && p.totalPendiente>0);
+      if (!lista.length){ box.innerHTML = '<div class="list-empty"><div class="le-ico">✅</div>Sin pedidos pendientes de despacho</div>'; return; }
+      box.innerHTML = lista.map(p=>
+        '<div class="order-card" onclick="DispatchUI.abrir(&quot;'+p.numero+'&quot;)">'
+          +'<div class="oc-top"><span class="oc-num">'+p.numero+'</span>'+badge(p.estado)+'</div>'
+          +'<div class="oc-fecha">'+p.fecha+'</div>'
+          +'<div class="oc-chips"><span class="chip pend">'+p.totalPendiente+' pendientes</span></div>'
+        +'</div>'
+      ).join('');
+    }catch(e){ box.innerHTML = '<div class="list-empty">Error: '+e.message+'</div>'; }
+  },
+  backToList(){ showOnly('dispatchListScreen'); this.open(); },
+  async abrir(numero){
+    this.pedidoActual = numero;
+    document.getElementById('dispTitle').textContent = 'Despachar: '+numero;
+    document.getElementById('dispErr').textContent = '';
+    Personal.render('dispPersonaBox','dispPersona',Personal.d,'personaDesp','Nombre de quien despacha');
+    document.getElementById('dispObs').value = '';
+    document.getElementById('dispatchItemsForm').style.display = 'block';
+    document.getElementById('dispSuccess').style.display = 'none';
+    showOnly('dispatchItemsScreen');
+    const box = document.getElementById('dispatchItemsList');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const items = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).obtenerDetallePedido(numero));
+      this.itemsActuales = items.filter(i=>i.pendiente>0);
+      if (!this.itemsActuales.length){ box.innerHTML = '<div class="items-empty">Nada pendiente en este pedido</div>'; return; }
+      box.innerHTML = this.itemsActuales.map((i,idx)=>
+        '<div class="disp-item">'
+          +'<div class="di-pedido">'+numero+'</div>'
+          +'<div class="di-name">'+esc(i.nombre)+'</div>'
+          +'<div class="di-sub">Código '+esc(i.codigo)+' · Pendiente '+i.pendiente+' de '+i.cantidadSolicitada+'</div>'
+          +'<div class="di-row"><span class="di-label">Despacho ahora</span>'
+          +'<div class="qty-controls">'
+            +'<button class="qty-btn-todo" onclick="DispatchUI.setAll('+idx+')">Todo</button>'
+            +'<button class="qty-btn" onclick="DispatchUI.adjust('+idx+',-1)">−</button>'
+            +'<input class="qty-input" type="number" id="disp_'+idx+'" value="0" min="0" max="'+i.pendiente+'" oninput="DispatchUI.refrescar('+idx+')"/>'
+            +'<button class="qty-btn" onclick="DispatchUI.adjust('+idx+',1)">+</button>'
+          +'</div></div>'
+          +'<div class="di-falta" id="dispf_'+idx+'">Faltará despachar: '+i.pendiente+'</div>'
+        +'</div>'
+      ).join('');
+    }catch(e){ box.innerHTML = '<div class="items-empty">Error: '+e.message+'</div>'; }
+  },
+  refrescar(idx){
+    const i = this.itemsActuales[idx], el = document.getElementById('disp_'+idx);
+    const v = Math.min(i.pendiente, Math.max(0, parseInt(el.value)||0));
+    if (String(v) !== el.value && el.value !== '') el.value = v;
+    const falta = i.pendiente - v, f = document.getElementById('dispf_'+idx);
+    f.textContent = falta>0 ? 'Faltará despachar: '+falta : '✓ Se despacha todo lo pendiente';
+    f.className = 'di-falta'+(falta>0?'':' ok');
+  },
+  adjust(idx, delta){
+    const el = document.getElementById('disp_'+idx);
+    el.value = (parseInt(el.value)||0)+delta;
+    this.refrescar(idx);
+  },
+  setAll(idx){
+    document.getElementById('disp_'+idx).value = this.itemsActuales[idx].pendiente;
+    this.refrescar(idx);
+  },
+  async confirmar(){
+    const err = document.getElementById('dispErr');
+    err.textContent = '';
+    const persona = document.getElementById('dispPersona').value.trim();
+    if (!persona){ err.textContent = '⚠️ Escribe quién despacha.'; return; }
+    // Se envían TODOS los productos mostrados (incluso con 0) para que quede registrado lo que faltó
+    const items = this.itemsActuales.map((i,idx)=>{
+      const el = document.getElementById('disp_'+idx);
+      return { codigo: i.codigo, cantidadEnviada: Math.min(i.pendiente, el ? (parseInt(el.value)||0) : 0) };
+    });
+    const totalEnv = items.reduce((s,i)=>s+i.cantidadEnviada,0);
+    if (!totalEnv){ err.textContent = '⚠️ Ingresa al menos una cantidad mayor a 0.'; return; }
+    const totalFalta = this.itemsActuales.reduce((s,i,idx)=>s+(i.pendiente-items[idx].cantidadEnviada),0);
+    Persona.set('personaDesp', persona);
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).registrarDespacho({
+        numeroPedido:this.pedidoActual, despachador:persona, observaciones:document.getElementById('dispObs').value.trim(), items}));
+      load(false);
+      if (r.ok){
+        document.getElementById('dispSuccessDetail').textContent =
+          this.pedidoActual+' — despachó '+persona+': '+totalEnv+' unidad(es)'+(totalFalta>0?' · faltan '+totalFalta+' por despachar':'');
+        document.getElementById('dispatchItemsForm').style.display = 'none';
+        document.getElementById('dispSuccess').style.display = 'block';
+      } else { err.textContent = '❌ '+r.error; }
+    }catch(e){ load(false); err.textContent = '❌ '+e.message; }
+  }
+};
+
+const ReceiveUI = {
+  pedidoActual: null, itemsActuales: [],
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  async open(){
+    showOnly('receiveListScreen');
+    Personal.cargar();
+    const box = document.getElementById('receiveListBody');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const pedidos = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarPedidos({}));
+      const lista = pedidos.filter(p=>p.totalPorRecibir>0);
+      if (!lista.length){ box.innerHTML = '<div class="list-empty"><div class="le-ico">📭</div>Sin pedidos despachados por confirmar</div>'; return; }
+      box.innerHTML = lista.map(p=>
+        '<div class="order-card" onclick="ReceiveUI.abrir(&quot;'+p.numero+'&quot;)">'
+          +'<div class="oc-top"><span class="oc-num">'+p.numero+'</span>'+badge(p.estado)+'</div>'
+          +'<div class="oc-fecha">'+(p.fechaDespacho||p.fecha)+(p.despachador?' · despachó '+esc(p.despachador):'')+'</div>'
+          +'<div class="oc-chips"><span class="chip env">'+p.totalPorRecibir+' por recibir</span></div>'
+        +'</div>'
+      ).join('');
+    }catch(e){ box.innerHTML = '<div class="list-empty">Error: '+e.message+'</div>'; }
+  },
+  backToList(){ showOnly('receiveListScreen'); this.open(); },
+  async abrir(numero){
+    this.pedidoActual = numero;
+    document.getElementById('recTitle').textContent = 'Recepción: '+numero;
+    document.getElementById('recErr').textContent = '';
+    Personal.render('recPersonaBox','recPersona',Personal.r,'personaRec','Nombre de quien recibe en Ambato');
+    document.getElementById('recObs').value = '';
+    document.getElementById('receiveItemsForm').style.display = 'block';
+    document.getElementById('recSuccess').style.display = 'none';
+    showOnly('receiveItemsScreen');
+    const box = document.getElementById('receiveItemsList');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const items = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).obtenerDetallePedido(numero));
+      this.itemsActuales = items.filter(i=>i.porRecibir>0);
+      if (!this.itemsActuales.length){ box.innerHTML = '<div class="items-empty">Nada por recibir en este pedido</div>'; return; }
+      box.innerHTML = this.itemsActuales.map((i,idx)=>
+        '<div class="disp-item">'
+          +'<div class="di-pedido">'+numero+'</div>'
+          +'<div class="di-name">'+esc(i.nombre)+'</div>'
+          +'<div class="di-sub">Código '+esc(i.codigo)+' · Enviado '+i.cantidadEnviada+(i.cantidadRecibida>0?' · Ya recibido '+i.cantidadRecibida:'')+' · Por recibir '+i.porRecibir+'</div>'
+          +'<div class="di-row"><span class="di-label">Recibí</span>'
+          +'<div class="qty-controls">'
+            +'<button class="qty-btn" onclick="ReceiveUI.adjust('+idx+',-1)">−</button>'
+            +'<input class="qty-input" type="number" id="rec_'+idx+'" value="'+i.porRecibir+'" min="0" max="'+i.porRecibir+'" oninput="ReceiveUI.refrescar('+idx+')"/>'
+            +'<button class="qty-btn" onclick="ReceiveUI.adjust('+idx+',1)">+</button>'
+          +'</div></div>'
+          +'<div class="di-falta ok" id="recf_'+idx+'">✓ Recibido completo</div>'
+        +'</div>'
+      ).join('');
+    }catch(e){ box.innerHTML = '<div class="items-empty">Error: '+e.message+'</div>'; }
+  },
+  refrescar(idx){
+    const i = this.itemsActuales[idx], el = document.getElementById('rec_'+idx);
+    const v = Math.min(i.porRecibir, Math.max(0, parseInt(el.value)||0));
+    if (String(v) !== el.value && el.value !== '') el.value = v;
+    const falto = i.porRecibir - v, f = document.getElementById('recf_'+idx);
+    f.textContent = falto>0 ? 'Faltó: '+falto : '✓ Recibido completo';
+    f.className = 'di-falta'+(falto>0?'':' ok');
+  },
+  adjust(idx, delta){
+    const el = document.getElementById('rec_'+idx);
+    el.value = (parseInt(el.value)||0)+delta;
+    this.refrescar(idx);
+  },
+  async confirmar(){
+    const err = document.getElementById('recErr');
+    err.textContent = '';
+    const persona = document.getElementById('recPersona').value.trim();
+    if (!persona){ err.textContent = '⚠️ Escribe quién recibe.'; return; }
+    const items = this.itemsActuales.map((i,idx)=>{
+      const el = document.getElementById('rec_'+idx);
+      return { codigo: i.codigo, cantidadRecibida: Math.min(i.porRecibir, el ? (parseInt(el.value)||0) : 0) };
+    });
+    const totalRec = items.reduce((s,i)=>s+i.cantidadRecibida,0);
+    const totalFalto = this.itemsActuales.reduce((s,i,idx)=>s+(i.porRecibir-items[idx].cantidadRecibida),0);
+    Persona.set('personaRec', persona);
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).registrarRecepcion({
+        numeroPedido:this.pedidoActual, receptor:persona, observaciones:document.getElementById('recObs').value.trim(), items}));
+      load(false);
+      if (r.ok){
+        document.getElementById('recSuccessDetail').textContent =
+          this.pedidoActual+' — recibió '+persona+': '+totalRec+' unidad(es)'+(totalFalto>0?' · faltaron '+totalFalto:'');
+        document.getElementById('receiveItemsForm').style.display = 'none';
+        document.getElementById('recSuccess').style.display = 'block';
+      } else { err.textContent = '❌ '+r.error; }
+    }catch(e){ load(false); err.textContent = '❌ '+e.message; }
+  }
+};
+
+const ReportUI = {
+  data: null,
+  open(){ document.getElementById('repFecha').value = localISO(new Date()); showOnly('reportScreen'); this.cargar(); },
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  mover(dias){
+    const el = document.getElementById('repFecha');
+    const d = new Date((el.value||localISO(new Date()))+'T12:00:00');
+    d.setDate(d.getDate()+dias);
+    el.value = localISO(d);
+    this.cargar();
+  },
+  async cargar(){
+    const box = document.getElementById('reportBody');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const d = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).obtenerInformeSemanal(document.getElementById('repFecha').value));
+      if (!d || !d.ok){ box.innerHTML = '<div class="list-empty">Error: '+esc(d&&d.error)+'</div>'; return; }
+      this.data = d;
+      const t = d.totales;
+      let h = '<div class="rep-range">Semana del '+d.desde+' al '+d.hasta+'</div>'
+        +'<div class="stat-banner" style="padding:0;margin:0 0 6px;max-width:none">'
+        +'<div class="stat-pill"><div class="sv" style="color:var(--blue)">'+t.despachado+'</div><div class="sl">Despachado</div></div>'
+        +'<div class="stat-pill"><div class="sv" style="color:var(--green2)">'+t.recibido+'</div><div class="sl">Recibido</div></div>'
+        +'<div class="stat-pill"><div class="sv" style="color:'+(t.diferencia?'var(--red)':'var(--tm)')+'">'+t.diferencia+'</div><div class="sl">Diferencia</div></div>'
+        +'</div>';
+      if (!d.filas.length){
+        h += '<div class="list-empty"><div class="le-ico">📊</div>Sin despachos ni recepciones registrados en esta semana</div>';
+      } else {
+        h += '<div class="rep-wrap"><table class="rep-table"><thead><tr>'
+          +'<th>Pedido</th><th>Código</th><th>Producto</th><th>Solic.</th><th>Despach.</th><th>Faltó desp.</th><th>Despachó</th>'
+          +'<th>Recibido</th><th>Faltó rec.</th><th>Recibió</th><th>Dif.</th></tr></thead><tbody>'
+          +d.filas.map(f=>'<tr'+(f.diferencia||f.faltoDespachar||f.faltoRecibir?' class="warn"':'')+'>'
+            +'<td>'+esc(f.pedido)+'</td><td>'+esc(f.codigo)+'</td><td>'+esc(f.nombre)+'</td><td>'+f.solicitado+'</td>'
+            +'<td>'+f.despachado+'</td><td>'+f.faltoDespachar+'</td><td>'+esc(f.despachadores)+'</td>'
+            +'<td>'+f.recibido+'</td><td>'+f.faltoRecibir+'</td><td>'+esc(f.receptores)+'</td>'
+            +'<td class="'+(f.diferencia?'neg':'')+'">'+f.diferencia+'</td></tr>').join('')
+          +'</tbody></table></div>'
+          +'<button class="btn bp" onclick="ReportUI.descargarExcel()">📗 Descargar Excel (.xlsx)</button>'
+          +'<button class="btn bo" style="margin-top:10px" onclick="ReportUI.descargar()">Descargar CSV</button>'
+          +'<div class="rep-note">Dif. = Despachado − Recibido dentro de la semana. Si algo se despacha el sábado y se recibe el lunes, la diferencia se compensa en el informe de la semana siguiente.</div>';
+      }
+      box.innerHTML = h;
+    }catch(e){ box.innerHTML = '<div class="list-empty">Error: '+esc(e.message)+'</div>'; }
+  },
+  async descargarExcel(){
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).exportarInformeExcel(document.getElementById('repFecha').value));
+      load(false);
+      if (!r || !r.ok){ toast('❌ '+((r&&r.error)||'No se pudo generar el Excel'), true); return; }
+      const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = r.nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 2000);
+      toast('Excel generado (también está en la hoja InformeSemanal)');
+    }catch(e){ load(false); toast('❌ '+e.message, true); }
+  },
+  descargar(){
+    const d = this.data;
+    if (!d || !d.filas.length){ toast('No hay datos para descargar', true); return; }
+    const q = v => '"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const head = ['Pedido','Codigo','Producto','Solicitado','Despachado','Falto despachar','Despacho (quien)','Recibido','Falto recibir','Recibio (quien)','Diferencia (Desp - Rec)'];
+    const rows = d.filas.map(f=>[f.pedido,f.codigo,f.nombre,f.solicitado,f.despachado,f.faltoDespachar,f.despachadores,f.recibido,f.faltoRecibir,f.receptores,f.diferencia]);
+    const t = d.totales;
+    rows.push(['TOTAL','','','',t.despachado,t.faltoDespachar,'',t.recibido,t.faltoRecibir,'',t.diferencia]);
+    const csv = '\ufeff' + [head].concat(rows).map(r=>r.map(q).join(';')).join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'informe_semanal_'+d.desdeISO+'.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  }
+};
+
+const HistoryUI = {
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  async open(){
+    showOnly('historyScreen');
+    const box = document.getElementById('historyBody');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      const pedidos = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarPedidos({}));
+      if (!pedidos.length){ box.innerHTML = '<div class="list-empty"><div class="le-ico">📋</div>Sin pedidos registrados</div>'; return; }
+      box.innerHTML = pedidos.map(p=>
+        '<div class="order-card" onclick="Detail.open(&quot;'+p.numero+'&quot;)">'
+          +'<div class="oc-top"><span class="oc-num">'+p.numero+'</span>'+badge(p.estado)+'</div>'
+          +'<div class="oc-fecha">'+p.fecha+'</div>'
+          +'<div class="oc-chips">'
+            +'<span class="chip">Sol. '+p.totalSolicitado+'</span>'
+            +'<span class="chip env">Env. '+p.totalEnviado+'</span>'
+            +(p.totalPendiente>0?'<span class="chip pend">Pend. '+p.totalPendiente+'</span>':'<span class="chip ok">Completo</span>')
+          +'</div>'
+        +'</div>'
+      ).join('');
+    }catch(e){ box.innerHTML = '<div class="list-empty">Error: '+e.message+'</div>'; }
+  }
+};
+
+const Detail = {
+  numeroActual: null,
+  async open(numero){
+    this.numeroActual = numero;
+    document.getElementById('detailTitle').textContent = numero;
+    document.getElementById('detailBody').innerHTML = '<div class="items-empty">Cargando...</div>';
+    document.getElementById('mDetail').classList.add('open');
+    try{
+      const items = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).obtenerDetallePedido(numero));
+      if (!items.length){ document.getElementById('detailBody').innerHTML = '<div class="items-empty">Sin detalle</div>'; return; }
+      document.getElementById('detailBody').innerHTML = items.map(i=>
+        '<div class="detail-row"><span class="dr-name">'+i.nombre+'</span>'
+        +'<span class="dr-nums">Sol '+i.cantidadSolicitada+' · Env '+i.cantidadEnviada+(i.pendiente>0?' (faltó '+i.pendiente+')':'')+' · Rec '+i.cantidadRecibida+(i.faltanteRecepcion>0?' (faltó '+i.faltanteRecepcion+')':'')+'</span></div>'
+      ).join('');
+    }catch(e){ document.getElementById('detailBody').innerHTML = '<div class="items-empty">Error: '+e.message+'</div>'; }
+  },
+  close(){ document.getElementById('mDetail').classList.remove('open'); },
+  askPin(){
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinErr').textContent = '';
+    document.getElementById('mPin').classList.add('open');
+  },
+  closePin(){ document.getElementById('mPin').classList.remove('open'); },
+  async confirmarEliminar(){
+    const pin = document.getElementById('pinInput').value;
+    if (!pin){ document.getElementById('pinErr').textContent = 'Ingresa el PIN.'; return; }
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).eliminarPedido(this.numeroActual, pin));
+      load(false);
+      if (r.ok){
+        toast('Pedido '+this.numeroActual+' eliminado');
+        this.closePin(); this.close();
+        HistoryUI.open();
+      } else { document.getElementById('pinErr').textContent = r.error; }
+    }catch(e){ load(false); document.getElementById('pinErr').textContent = e.message; }
+  }
+};
+
+const ProductsUI = {
+  catalogo: [],
+  back(){ showOnly('homeScreen'); HomeUI.loadStats(); },
+  async open(){
+    showOnly('productsScreen');
+    document.getElementById('prodSearch').value = '';
+    const box = document.getElementById('productsBody');
+    box.innerHTML = '<div class="items-empty">Cargando...</div>';
+    try{
+      this.catalogo = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).listarProductos());
+      this.render(this.catalogo);
+    }catch(e){ box.innerHTML = '<div class="list-empty">Error: '+e.message+'</div>'; }
+  },
+  filtrar(q){
+    const ql = q.toLowerCase();
+    this.render(this.catalogo.filter(p=>p.nombre.toLowerCase().includes(ql) || (p.codigo||'').toLowerCase().includes(ql)));
+  },
+  render(list){
+    const box = document.getElementById('productsBody');
+    if (!list.length){ box.innerHTML = '<div class="list-empty">Sin productos</div>'; return; }
+    box.innerHTML = list.map(p=>
+      '<div class="item-card">'
+        +'<div class="ic-info"><div class="ic-name">'+p.nombre+'</div><div class="ic-code">'+(p.codigo||'—')+(p.categoria?' · '+p.categoria:'')+'</div></div>'
+        +'<button class="ic-remove" onclick="ProductsUI.eliminar(&quot;'+p.codigo+'&quot;,&quot;'+p.nombre.replace(/"/g,'')+'&quot;)">🗑️</button>'
+      +'</div>'
+    ).join('');
+  },
+  openNew(){
+    document.getElementById('npCodigo').value = '';
+    document.getElementById('npNombre').value = '';
+    document.getElementById('npCategoria').value = '';
+    document.getElementById('npErr').textContent = '';
+    document.getElementById('mNewProd').classList.add('open');
+  },
+  closeNew(){ document.getElementById('mNewProd').classList.remove('open'); },
+  async guardarNuevo(){
+    const codigo = document.getElementById('npCodigo').value.trim();
+    const nombre = document.getElementById('npNombre').value.trim();
+    const categoria = document.getElementById('npCategoria').value.trim();
+    const err = document.getElementById('npErr');
+    if (!nombre){ err.textContent = 'El nombre es obligatorio.'; return; }
+    load(true);
+    try{
+      const r = await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).agregarProducto({codigo,nombre,unidad:'',categoria}));
+      load(false);
+      if (r.ok){ toast('Producto guardado'); this.closeNew(); this.open(); Picker.cargar(); }
+      else { err.textContent = r.error; }
+    }catch(e){ load(false); err.textContent = e.message; }
+  },
+  async eliminar(codigo, nombre){
+    if (!confirm('¿Eliminar "'+nombre+'" del catálogo?')) return;
+    load(true);
+    try{
+      await new Promise((res,rej)=>gsc().withSuccessHandler(res).withFailureHandler(rej).eliminarProducto(codigo));
+      load(false);
+      toast('Producto eliminado');
+      this.open(); Picker.cargar();
+    }catch(e){ load(false); toast(e.message, true); }
+  }
+};
+
+['mPicker','mDetail','mPin','mNewProd'].forEach(id=>{
+  document.getElementById(id).addEventListener('click', e=>{
+    if (e.target.id === id) e.target.classList.remove('open');
+  });
+});
+
+let _instalar = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); _instalar = e; document.getElementById('installBtn').style.display = 'block'; });
+window.addEventListener('appinstalled', ()=>{ document.getElementById('installBtn').style.display = 'none'; });
+function instalarApp(){
+  if (!_instalar) return;
+  _instalar.prompt();
+  _instalar.userChoice.finally(()=>{ _instalar = null; document.getElementById('installBtn').style.display = 'none'; });
+}
+(function(){
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (ios && !standalone) document.getElementById('iosHint').style.display = 'block';
+})();
+if ('serviceWorker' in navigator) window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+(async()=>{
+  HomeUI.loadStats();
+  Personal.cargar();
+  await Picker.cargar();
+})();
+</script>
+</body>
+</html>
